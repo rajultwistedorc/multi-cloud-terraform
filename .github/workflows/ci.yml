@@ -1,0 +1,106 @@
+name: Terraform CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+env:
+  TF_IN_AUTOMATION: true
+  TF_INPUT: false
+
+jobs:
+  validate-modules:
+    name: Validate shared modules
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [networking, compute, storage]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.0
+
+      - name: Init module ${{ matrix.module }}
+        working-directory: modules/${{ matrix.module }}
+        run: terraform init -backend=false
+
+      - name: Validate module ${{ matrix.module }}
+        working-directory: modules/${{ matrix.module }}
+        run: terraform validate
+
+  validate-aws:
+    name: Validate AWS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.0
+
+      - name: Terraform init
+        working-directory: aws
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        working-directory: aws
+        run: terraform validate
+
+      - name: Terraform fmt check
+        working-directory: aws
+        run: terraform fmt -check -recursive
+
+  validate-gcp:
+    name: Validate GCP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.0
+
+      - name: Terraform init
+        working-directory: gcp
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        working-directory: gcp
+        run: terraform validate
+
+      - name: Terraform fmt check
+        working-directory: gcp
+        run: terraform fmt -check -recursive
+
+  validate-azure:
+    name: Validate Azure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.0
+
+      - name: Terraform init
+        working-directory: azure
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        working-directory: azure
+        run: terraform validate
+
+      - name: Terraform fmt check
+        working-directory: azure
+        run: terraform fmt -check -recursive
+
+  validate-all-clouds:
+    name: Validate all clouds (summary)
+    runs-on: ubuntu-latest
+    needs: [validate-modules, validate-aws, validate-gcp, validate-azure]
+    steps:
+      - run: echo "All Terraform configurations validated successfully."
